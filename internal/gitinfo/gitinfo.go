@@ -83,7 +83,12 @@ func gather(cwd string) *GitInfo {
 
 	// Branch
 	run(func() {
-		branch := gitOutput(cwd, "rev-parse", "--abbrev-ref", "HEAD")
+		// 커밋이 없는 저장소에서는 rev-parse가 실패하므로 symbolic-ref를 먼저 본다.
+		// detached HEAD면 symbolic-ref가 비고 rev-parse가 "HEAD"를 돌려준다.
+		branch := gitOutput(cwd, "symbolic-ref", "--short", "-q", "HEAD")
+		if branch == "" {
+			branch = gitOutput(cwd, "rev-parse", "--abbrev-ref", "HEAD")
+		}
 		mu.Lock()
 		info.Branch = strings.TrimSpace(branch)
 		mu.Unlock()

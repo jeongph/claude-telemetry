@@ -17,7 +17,7 @@ Execute steps 1 → 2 → 3 → 4 sequentially. Do NOT skip steps.
 
 1. Read `~/.claude/settings.json`
 2. Check the `language` field
-3. Map: `"한국어"` → ko, `"English"` → en, `"日本語"` → ja, `"中文"` → zh. Default: en
+3. Map it by the language it names, regardless of case or spelling (`"korean"`, `"한국어"`, `"ko"` → ko; `"japanese"`, `"日本語"` → ja; `"Simplified Chinese"`, `"中文"` → zh; `"english"` → en). Default: en
 4. Use this language for ALL user-facing text
 
 ---

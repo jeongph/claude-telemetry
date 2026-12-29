@@ -169,6 +169,23 @@ func TestResolveLanguage(t *testing.T) {
 	}
 }
 
+// settings.json의 language는 코드가 아니라 언어 이름("japanese" 등)으로 적는다.
+func TestResolveLanguageFromSettingsNames(t *testing.T) {
+	cases := map[string]string{
+		"korean": "ko", "Korean": "ko", "ko-KR": "ko", " ko": "ko", "한국어": "ko", "한국말": "ko",
+		"japanese": "ja", "Japanese": "ja", "ja": "ja", "日本語": "ja",
+		"chinese": "zh", "Chinese": "zh", "Simplified Chinese": "zh", "zh_TW": "zh", "简体中文": "zh", "Mandarin": "zh", "汉语": "zh",
+		"english": "en", "Javanese": "en", "spanish": "en", "": "en",
+	}
+	for setting, want := range cases {
+		dir := t.TempDir()
+		writeJSON(t, filepath.Join(dir, "settings.json"), map[string]interface{}{"language": setting})
+		if got := ResolveLanguage("auto", dir); got != want {
+			t.Errorf("ResolveLanguage(auto, %q): got %q, want %q", setting, got, want)
+		}
+	}
+}
+
 // helper
 func writeJSON(t *testing.T, path string, v interface{}) {
 	t.Helper()

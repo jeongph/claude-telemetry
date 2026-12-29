@@ -23,7 +23,7 @@ Execute steps 1 → 2 → 3 → 4 → 5 → 6 → 7 sequentially. Do NOT skip st
    Then STOP. Do NOT create a config here.
 3. If it exists, determine the language for user-facing text:
    - Use the config's `language` field if it is `ko`/`en`/`ja`/`zh`.
-   - If it is `auto` or missing, read `~/.claude/settings.json` `language` and map `"한국어"` → ko, `"English"` → en, `"日本語"` → ja, `"中文"` → zh. Default: en.
+   - If it is `auto` or missing, read `~/.claude/settings.json` `language` and map it by the language it names, regardless of case or spelling (`"korean"`, `"한국어"`, `"ko"` → ko; `"japanese"`, `"日本語"` → ja; `"Simplified Chinese"`, `"中文"` → zh; `"english"` → en). Default: en.
 4. Use this language for ALL user-facing text. Do NOT infer language from conversation context.
 
 ---

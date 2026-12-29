@@ -3,6 +3,7 @@
 package selfuninstall
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,11 +59,21 @@ func RemoveStatusLine(settingsPath string) error {
 	}
 	delete(settings, "statusLine")
 
-	out, err := json.MarshalIndent(settings, "", "  ")
+	// json.MarshalIndent는 남은 설정의 &, <, >를 \u0026 형태로 바꾼다.
+	// hook 명령처럼 사람이 읽고 고치는 값이 많아 원래 문자를 그대로 둔다.
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(settings); err != nil {
+		return err
+	}
+
+	// settings.json이 심볼릭 링크(dotfiles 저장소 등)면 링크가 아니라 원본을 바꾼다.
+	target, err := filepath.EvalSymlinks(settingsPath)
 	if err != nil {
 		return err
 	}
-	out = append(out, '\n')
 
 	mode := fs.FileMode(0o600)
 	if fi, err := os.Stat(settingsPath); err == nil {
@@ -71,11 +82,16 @@ func RemoveStatusLine(settingsPath string) error {
 	if err := os.WriteFile(settingsPath+".claude-telemetry.bak", data, mode); err != nil {
 		return err
 	}
-	tmp := settingsPath + ".claude-telemetry.tmp"
-	if err := os.WriteFile(tmp, out, mode); err != nil {
+	tmp := target + ".claude-telemetry.tmp"
+	defer os.Remove(tmp) // 성공하면 이미 옮겨져 없고, 실패하면 남은 임시 파일을 치운다
+	if err := os.WriteFile(tmp, out.Bytes(), mode); err != nil {
 		return err
 	}
-	return os.Rename(tmp, settingsPath)
+	// WriteFile의 권한은 umask만큼 줄어들므로 원래 권한으로 맞춘다.
+	if err := os.Chmod(tmp, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, target)
 }
 
 // CleanupFiles는 statusline 디렉토리의 구성 요소를 정리하고 run.sh를 스텁으로 교체한다.
