@@ -16,7 +16,7 @@ Execute steps 1 → 2 → 3 → 4 → 5 → 6 → 7 sequentially. Do NOT skip st
 ## Step 1: Detect & Confirm Language
 
 1. Read `~/.claude/settings.json` and check the `language` field.
-2. Map it to a code: `"한국어"` → ko, `"English"` → en, `"日本語"` → ja, `"中文"` → zh. If the field is missing or does not match any mapping, treat the language as **not detected**.
+2. Map it to a code by the language it names, regardless of case or spelling (`"korean"`, `"한국어"`, `"ko"` → ko; `"japanese"`, `"日本語"` → ja; `"Simplified Chinese"`, `"中文"` → zh; `"english"` → en). If the field is missing or does not match any mapping, treat the language as **not detected**.
 3. **ALWAYS confirm with the user** via AskUserQuestion — never silently auto-apply the detected value. Present the detected value so the user can keep it or pick another.
 
    **If a language was detected**, list it FIRST with a `(detected)` suffix, then the remaining three (substitute `<detected>` and the others accordingly):

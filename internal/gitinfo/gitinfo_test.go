@@ -30,6 +30,19 @@ func TestGatherInNonGitDir(t *testing.T) {
 	}
 }
 
+func TestGatherBranchBeforeFirstCommit(t *testing.T) {
+	dir := t.TempDir()
+	if err := gitCmd(dir, "init", "-q"); err != nil {
+		t.Fatalf("git init 실패: %v", err)
+	}
+	if err := gitCmd(dir, "symbolic-ref", "HEAD", "refs/heads/feat/first"); err != nil {
+		t.Fatalf("git symbolic-ref 실패: %v", err)
+	}
+	if info := gather(dir); info.Branch != "feat/first" {
+		t.Errorf("branch = %q, want %q", info.Branch, "feat/first")
+	}
+}
+
 func TestCacheWriteAndRead(t *testing.T) {
 	dir := t.TempDir()
 	info := &GitInfo{Branch: "main", IsRepo: true}

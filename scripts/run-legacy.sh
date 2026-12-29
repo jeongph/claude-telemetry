@@ -14,10 +14,11 @@ resolve_lang() {
   cfg_lang=$(echo "$CFG" | jq -r '.language // "auto"')
   if [ "$cfg_lang" != "auto" ]; then echo "$cfg_lang"; return; fi
   local cc_lang
-  cc_lang=$(jq -r '.language // empty' "$HOME/.claude/settings.json" 2>/dev/null)
+  cc_lang=$(jq -r '.language // empty' "$HOME/.claude/settings.json" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
   case "$cc_lang" in
-    한국어|ko*) echo "ko"; return ;; 日本語|ja*) echo "ja"; return ;;
-    中文|zh*) echo "zh"; return ;; *) echo "en" ;;
+    ko|ko[-_]*|*korean*|*한국*|*조선*) echo "ko"; return ;;
+    ja|ja[-_]*|*japanese*|*日本語*) echo "ja"; return ;;
+    zh|zh[-_]*|*chinese*|*mandarin*|*中文*|*汉语*|*漢語*|*普通话*) echo "zh"; return ;; *) echo "en" ;;
   esac
 }
 
@@ -40,7 +41,7 @@ GIT_BEHIND=0
 GIT_UNTRACKED=0
 GIT_STASH=0
 if git -C "$CWD" rev-parse --is-inside-work-tree &>/dev/null; then
-  GIT_BRANCH=$(git -C "$CWD" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  GIT_BRANCH=$(git -C "$CWD" symbolic-ref --short -q HEAD || git -C "$CWD" rev-parse --abbrev-ref HEAD 2>/dev/null)
   read -r GIT_ADD GIT_DEL <<< "$({ git -C "$CWD" diff --numstat 2>/dev/null; git -C "$CWD" diff --cached --numstat 2>/dev/null; } | awk '{a+=$1; d+=$2} END {print a+0, d+0}')"
   read -r GIT_AHEAD GIT_BEHIND <<< "$(git -C "$CWD" rev-list --left-right --count HEAD...@{u} 2>/dev/null || echo "0 0")"
   GIT_UNTRACKED=$(git -C "$CWD" ls-files --others --exclude-standard 2>/dev/null | wc -l)
@@ -65,7 +66,7 @@ echo "$INPUT" | jq -r \
 
 # ── Config ──
 def on(key): ($cfg.sections // {}) | if has(key) then .[key] else true end;
-def colors: $cfg.colors // true;
+def colors: $cfg.colors != false;
 def bw: $cfg.bar_width // 5;
 
 # ── ANSI ──

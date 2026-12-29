@@ -54,6 +54,48 @@ func TestRemoveStatusLine(t *testing.T) {
 	}
 }
 
+func TestRemoveStatusLineKeepsOtherValuesReadable(t *testing.T) {
+	settings := filepath.Join(t.TempDir(), "settings.json")
+	const command = `a && b > /dev/null 2>&1 < in`
+	writeFile(t, settings, `{"statusLine": {}, "hooks": {"command": "`+command+`"}}`)
+	if err := os.Chmod(settings, 0o664); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := RemoveStatusLine(settings); err != nil {
+		t.Fatalf("RemoveStatusLine 실패: %v", err)
+	}
+	if fi, _ := os.Stat(settings); fi.Mode().Perm() != 0o664 {
+		t.Errorf("권한이 바뀜: %v", fi.Mode().Perm())
+	}
+	if _, err := os.Stat(settings + ".claude-telemetry.tmp"); err == nil {
+		t.Error("임시 파일이 남음")
+	}
+	data, _ := os.ReadFile(settings)
+	if !strings.Contains(string(data), command) {
+		t.Errorf("다른 설정의 문자가 바뀜: %s", data)
+	}
+}
+
+func TestRemoveStatusLineThroughSymlink(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "dotfiles-settings.json")
+	writeFile(t, target, `{"statusLine": {}, "model": "opus"}`)
+	settings := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.Symlink(target, settings); err != nil {
+		t.Skipf("심볼릭 링크를 만들 수 없음: %v", err)
+	}
+
+	if err := RemoveStatusLine(settings); err != nil {
+		t.Fatalf("RemoveStatusLine 실패: %v", err)
+	}
+	if fi, err := os.Lstat(settings); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Error("settings.json 심볼릭 링크가 일반 파일로 바뀜")
+	}
+	if data, _ := os.ReadFile(target); strings.Contains(string(data), "statusLine") {
+		t.Error("링크가 가리키는 파일에 statusLine이 남음")
+	}
+}
+
 func TestRemoveStatusLineIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	settings := filepath.Join(dir, "settings.json")

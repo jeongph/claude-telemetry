@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/scripts/sync-binary.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/sync-binary.sh\"",
             "timeout": 15
           }
         ]

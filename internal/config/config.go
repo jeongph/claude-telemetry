@@ -147,14 +147,27 @@ func ResolveLanguage(cfgLang, claudeDir string) string {
 		Language string `json:"language"`
 	}
 	json.Unmarshal(data, &s) //nolint:errcheck
+	// language에는 언어 이름을 자유롭게 적을 수 있어("korean", "Simplified Chinese")
+	// 코드와 이름을 대소문자 구분 없이 모두 본다.
+	lang := strings.ToLower(strings.TrimSpace(s.Language))
+	code, _, _ := strings.Cut(strings.ReplaceAll(lang, "_", "-"), "-")
 	switch {
-	case strings.HasPrefix(s.Language, "ko"), s.Language == "한국어":
+	case code == "ko", containsAny(lang, "korean", "한국", "조선"):
 		return "ko"
-	case strings.HasPrefix(s.Language, "ja"), s.Language == "日本語":
+	case code == "ja", containsAny(lang, "japanese", "日本語"):
 		return "ja"
-	case strings.HasPrefix(s.Language, "zh"), s.Language == "中文":
+	case code == "zh", containsAny(lang, "chinese", "mandarin", "中文", "汉语", "漢語", "普通话"):
 		return "zh"
 	default:
 		return "en"
 	}
+}
+
+func containsAny(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
 }
